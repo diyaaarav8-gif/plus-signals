@@ -140,7 +140,9 @@ export default function App() {
     const losses = todaySignals.filter(signal => signal.outcome === 'LOSS').length;
     const pending = todaySignals.filter(signal => !signal.outcome || signal.outcome === 'UNRESOLVED').length;
     const decided = wins + losses;
-    return { total: todaySignals.length, wins, losses, pending, rate: decided ? Math.round(wins / decided * 100) : 0 };
+    const buys = todaySignals.filter(signal => signal.direction === 'BUY').length;
+    const sells = todaySignals.filter(signal => signal.direction === 'SELL').length;
+    return { total: todaySignals.length, wins, losses, pending, buys, sells, rate: decided ? Math.round(wins / decided * 100) : 0 };
   }, [signals]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
@@ -279,6 +281,8 @@ export default function App() {
               <div><small>LOSSES</small><strong>{stats.losses}</strong></div>
               <div><small>PENDING</small><strong>{stats.pending}</strong></div>
               <div><small>WIN RATE · DECIDED ONLY</small><strong>{stats.rate}%</strong></div>
+              <div><small>BUY SIGNALS</small><strong>{stats.buys}</strong></div>
+              <div><small>SELL SIGNALS</small><strong>{stats.sells}</strong></div>
             </div>
           </section>
           <section className="panel"><div className="section-head"><h2>Latest signals</h2><button className="text-button" onClick={() => setPage('Signals')}>View all</button></div>
