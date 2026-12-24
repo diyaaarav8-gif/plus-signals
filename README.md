@@ -1,4 +1,4 @@
-# JOFA AI PRO — corrected starter foundation
+# PLUS SIGNALS — corrected starter foundation
 
 This package restores the missing Vite/React files and initial Supabase schema. It is a foundation, not a finished live trading service.
 
