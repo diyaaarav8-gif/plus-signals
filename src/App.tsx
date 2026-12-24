@@ -1,24 +1,33 @@
-
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 
-type Page =
-  | 'Overview'
-  | 'Signals'
-  | 'History'
-  | 'Membership'
-  | 'Support';
-
+type Page = 'Overview' | 'Signals' | 'History' | 'Membership' | 'Support';
 type AuthMode = 'signin' | 'signup';
+type Signal = {
+  id: string;
+  pair: string;
+  direction: 'BUY' | 'SELL';
+  signal_type?: string | null;
+  entry_price?: number | string | null;
+  stop_loss?: number | string | null;
+  take_profit?: number | string | null;
+  status?: string | null;
+  outcome?: 'WIN' | 'LOSS' | 'TIME_EXPIRED' | 'CANCELLED' | 'UNRESOLVED' | null;
+  rationale?: string | null;
+  published_at: string;
+  expires_at?: string | null;
+};
 
-const pages: Page[] = [
-  'Overview',
-  'Signals',
-  'History',
-  'Membership',
-  'Support'
-];
+const pages: Page[] = ['Overview', 'Signals', 'History', 'Membership', 'Support'];
+const lagosDate = (value: string) =>
+  new Intl.DateTimeFormat('en-NG', {
+    timeZone: 'Africa/Lagos',
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }).format(new Date(value));
+const outcomeLabel = (signal: Signal) =>
+  signal.outcome || signal.status || 'PENDING';
 
 export default function App() {
   const [page, setPage] = useState<Page>('Overview');
@@ -29,349 +38,205 @@ export default function App() {
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [signals, setSignals] = useState<Signal[]>([]);
+  const [signalsLoading, setSignalsLoading] = useState(false);
+  const [signalsError, setSignalsError] = useState('');
 
   useEffect(() => {
-    if (!supabase) {
-      setCheckingSession(false);
-      return;
-    }
-
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) setMessage(error.message);
       setSession(data.session);
       setCheckingSession(false);
     });
-
-    const {
-      data: { subscription }
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
     });
-
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session) {
+      setSignals([]);
+      return;
+    }
+    let active = true;
+    setSignalsLoading(true);
+    setSignalsError('');
+    const loadSignals = async () => {
+      const { data, error } = await supabase
+        .from('signals')
+        .select('*')
+        .order('published_at', { ascending: false })
+        .limit(200);
+      if (!active) return;
+      if (error) setSignalsError(error.message);
+      else setSignals((data || []) as Signal[]);
+      setSignalsLoading(false);
+    };
+    void loadSignals();
+    const channel = supabase
+      .channel('plus-signals-feed')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'signals' }, () => {
+        void loadSignals();
+      })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [session]);
+
+  const stats = useMemo(() => {
+    const today = new Date();
+    const todaySignals = signals.filter(signal => {
+      const date = new Date(signal.published_at);
+      return date.getFullYear() === today.getFullYear() &&
+        date.getMonth() === today.getMonth() &&
+        date.getDate() === today.getDate();
+    });
+    const wins = todaySignals.filter(signal => signal.outcome === 'WIN').length;
+    const losses = todaySignals.filter(signal => signal.outcome === 'LOSS').length;
+    const pending = todaySignals.filter(signal => !signal.outcome || signal.outcome === 'UNRESOLVED').length;
+    const decided = wins + losses;
+    return { total: todaySignals.length, wins, losses, pending, rate: decided ? Math.round(wins / decided * 100) : 0 };
+  }, [signals]);
 
   async function handleAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage('');
-
-    if (!supabase) {
-      setMessage('Supabase is not configured. Check environment settings.');
-      return;
-    }
-
     setLoading(true);
-
     try {
       if (authMode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password
-        });
-
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) throw error;
         setMessage('Welcome back to PLUS SIGNALS.');
       } else {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password
-        });
-
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
         if (error) throw error;
-
-        setMessage(
-          data.session
-            ? 'Your PLUS SIGNALS account has been created.'
-            : 'Registration submitted. Check your email to confirm your account.'
-        );
+        setMessage(data.session
+          ? 'Your PLUS SIGNALS account has been created.'
+          : 'Registration submitted. Check your email to confirm your account.');
       }
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : 'Authentication failed.'
-      );
+      setMessage(error instanceof Error ? error.message : 'Authentication failed.');
     } finally {
       setLoading(false);
     }
   }
 
   async function resetPassword() {
-    setMessage('');
-
-    if (!supabase) {
-      setMessage('Supabase is not configured.');
-      return;
-    }
-
     if (!email.trim()) {
       setMessage('Enter your email address first.');
       return;
     }
-
     setLoading(true);
-
-    try {
-      const { error } = await supabase.auth.resetPasswordForEmail(
-        email.trim(),
-        { redirectTo: window.location.origin }
-      );
-
-      if (error) throw error;
-      setMessage('If registered, a password reset link will be sent.');
-    } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : 'Password reset failed.'
-      );
-    } finally {
-      setLoading(false);
-    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin
+    });
+    setMessage(error ? error.message : 'If registered, a password reset link will be sent.');
+    setLoading(false);
   }
 
   async function signOut() {
-    if (!supabase) return;
-
     setLoading(true);
     const { error } = await supabase.auth.signOut();
-
     setMessage(error ? error.message : 'You have signed out.');
     setLoading(false);
   }
 
   if (checkingSession) {
-    return (
-      <div className="app-shell">
-        <main className="main-content">
-          <section className="panel">
-            <h2>PLUS SIGNALS</h2>
-            <p>Loading your secure workspace...</p>
-          </section>
-        </main>
-      </div>
-    );
+    return <div className="app-shell"><main className="main-content"><section className="panel"><h2>PLUS SIGNALS</h2><p>Loading your secure workspace...</p></section></main></div>;
   }
 
   if (!session) {
     return (
       <div className="app-shell">
-        <main className="main-content">
+        <main className="main-content auth-layout">
           <section className="panel welcome">
-            <div className="brand">
-              <span className="brand-mark">J</span>
-              <div>
-                <b>PLUS SIGNALS</b>
-                <small>SIGNAL PLATFORM</small>
-              </div>
-            </div>
-
+            <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION SIGNALS</small></div></div>
             <p className="eyebrow">YOUR TRADING WORKSPACE</p>
             <h1>{authMode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
-            <p>
-              Access your trading dashboard, signals, membership and account.
-            </p>
+            <p>Access your signals, performance history and membership in one place.</p>
           </section>
-
           <section className="panel auth-panel">
             <h2>{authMode === 'signin' ? 'Sign in' : 'Register'}</h2>
-
             <form onSubmit={handleAuth}>
-              <label>
-                Email address
-                <input
-                  type="email"
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
-                  autoComplete="email"
-                  required
-                />
-              </label>
-
-              <label>
-                Password
-                <input
-                  type="password"
-                  value={password}
-                  onChange={event => setPassword(event.target.value)}
-                  autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'}
-                  minLength={8}
-                  required
-                />
-              </label>
-
-              <div className="auth-actions">
-                <button type="submit" disabled={loading}>
-                  {loading
-                    ? 'Please wait...'
-                    : authMode === 'signin'
-                      ? 'Sign in'
-                      : 'Create account'}
-                </button>
-              </div>
+              <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" required /></label>
+              <label>Password<input type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={authMode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required /></label>
+              <button type="submit" disabled={loading}>{loading ? 'Please wait...' : authMode === 'signin' ? 'Sign in' : 'Create account'}</button>
             </form>
-
-            {authMode === 'signin' && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={resetPassword}
-                disabled={loading}
-              >
-                Forgot password?
-              </button>
-            )}
-
-            <p>
-              {authMode === 'signin'
-                ? "Don't have an account?"
-                : 'Already have an account?'}
-            </p>
-
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
-                setMessage('');
-              }}
-            >
+            {authMode === 'signin' && <button type="button" className="secondary" onClick={resetPassword} disabled={loading}>Forgot password?</button>}
+            <p>{authMode === 'signin' ? "Don't have an account?" : 'Already have an account?'}</p>
+            <button type="button" className="secondary" onClick={() => { setAuthMode(authMode === 'signin' ? 'signup' : 'signin'); setMessage(''); }}>
               {authMode === 'signin' ? 'Create an account' : 'Return to sign in'}
             </button>
-
             {message && <p role="status">{message}</p>}
           </section>
-
-          <footer>
-            PLUS SIGNALS · Trading involves risk. No results are guaranteed.
-          </footer>
+          <footer>PLUS SIGNALS · Trading involves risk. No results are guaranteed.</footer>
         </main>
       </div>
     );
   }
 
+  const renderSignal = (signal: Signal) => {
+    const result = outcomeLabel(signal);
+    return (
+      <article className="signal-card" key={signal.id}>
+        <div className="signal-top">
+          <div><strong>{signal.pair}</strong><small>{signal.signal_type || 'SIGNAL'}</small></div>
+          <span className={signal.direction === 'BUY' ? 'direction up' : 'direction down'}>{signal.direction === 'BUY' ? 'UP / CALL' : 'DOWN / PUT'}</span>
+        </div>
+        <div className="signal-details">
+          <div><small>ENTRY PRICE</small><b>{signal.entry_price ?? '—'}</b></div>
+          <div><small>EXPIRY</small><b>{signal.expires_at ? lagosDate(signal.expires_at) : 'Not set'}</b></div>
+          <div><small>RESULT</small><b className={'result ' + result.toLowerCase()}>{result.replace('_', ' ')}</b></div>
+        </div>
+        {signal.rationale && <p>{signal.rationale}</p>}
+        <small className="published">Published: {lagosDate(signal.published_at)} · Lagos time</small>
+      </article>
+    );
+  };
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">J</span>
-          <div>
-            <b>PLUS SIGNALS</b>
-            <small>SIGNAL PLATFORM</small>
-          </div>
-        </div>
-
-        <nav>
-          {pages.map(item => (
-            <button
-              key={item}
-              type="button"
-              className={page === item ? 'nav-item active' : 'nav-item'}
-              onClick={() => setPage(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </nav>
-
-        <p className="sidebar-note">
-          Trading involves risk. No results are guaranteed.
-        </p>
+        <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION SIGNALS</small></div></div>
+        <nav>{pages.map(item => <button key={item} type="button" className={page === item ? 'nav-item active' : 'nav-item'} onClick={() => setPage(item)}>{item}</button>)}</nav>
+        <p className="sidebar-note">Signals are analytical information, not guaranteed outcomes. Always verify market conditions.</p>
       </aside>
-
       <main className="main-content">
         <header className="topbar">
-          <div>
-            <small>PLUS SIGNALS / WORKSPACE</small>
-            <h1>{page}</h1>
-          </div>
+          <div><small>PLUS SIGNALS / WORKSPACE</small><h1>{page}</h1></div>
           <span className="status-pill">ACCOUNT CONNECTED</span>
         </header>
-
-        <section className="panel">
-          <p className="eyebrow">SIGNED IN AS</p>
-          <h2>{session.user.email}</h2>
-          <p>Your PLUS SIGNALS account is connected.</p>
+        <section className="panel account-panel">
+          <div><p className="eyebrow">SIGNED IN AS</p><h2>{session.user.email}</h2></div>
+          <button type="button" className="secondary signout" onClick={signOut} disabled={loading}>{loading ? 'Please wait...' : 'Sign out'}</button>
         </section>
-
-        {page === 'Overview' && (
-          <section className="panel welcome">
-            <p className="eyebrow">DASHBOARD OVERVIEW</p>
-            <h2>Welcome to your trading workspace</h2>
-            <p>
-              Your account dashboard is ready. Market data and verified
-              trading signals will be connected in the next development stage.
-            </p>
-
+        {page === 'Overview' && <>
+          <section className="panel welcome"><p className="eyebrow">DAILY PERFORMANCE · LAGOS TIME</p><h2>Your signal performance</h2><p>Counts below come from saved signal records. No sample or invented trades are included.</p>
             <div className="stats">
-              <div>
-                <small>ACTIVE SIGNALS</small>
-                <strong>—</strong>
-              </div>
-              <div>
-                <small>TRADE HISTORY</small>
-                <strong>—</strong>
-              </div>
-              <div>
-                <small>MEMBERSHIP</small>
-                <strong>CHECK PENDING</strong>
-              </div>
+              <div><small>TODAY'S SIGNALS</small><strong>{stats.total}</strong></div>
+              <div><small>WINS</small><strong>{stats.wins}</strong></div>
+              <div><small>LOSSES</small><strong>{stats.losses}</strong></div>
+              <div><small>PENDING</small><strong>{stats.pending}</strong></div>
+              <div><small>WIN RATE · DECIDED ONLY</small><strong>{stats.rate}%</strong></div>
             </div>
           </section>
-        )}
-
-        {page === 'Signals' && (
-          <section className="panel">
-            <h2>Trading signals</h2>
-            <p>
-              No live signals are displayed yet. A verified market data
-              provider and signal engine must be connected first.
-            </p>
+          <section className="panel"><div className="section-head"><h2>Latest signals</h2><button className="text-button" onClick={() => setPage('Signals')}>View all</button></div>
+            {signalsLoading ? <p>Loading signal records...</p> : signalsError ? <p role="alert">Could not load signals: {signalsError}</p> : signals.length ? <div className="signal-list">{signals.slice(0, 3).map(renderSignal)}</div> : <div className="empty-state"><b>No published signals yet</b><p>When verified signals are published to the database, they will appear here. This dashboard will not create fake signals.</p></div>}
           </section>
-        )}
-
-        {page === 'History' && (
-          <section className="panel">
-            <h2>Trade history</h2>
-            <p>
-              Completed trades, wins, losses and performance reports
-              will appear here after trade tracking is implemented.
-            </p>
-          </section>
-        )}
-
-        {page === 'Membership' && (
-          <section className="panel">
-            <h2>Membership</h2>
-            <p>
-              Your membership plan, payment status and expiry date
-              will appear here after secure billing integration.
-            </p>
-          </section>
-        )}
-
-        {page === 'Support' && (
-          <section className="panel">
-            <h2>Customer support</h2>
-            <p>
-              The customer support ticket system and notifications
-              will be connected in a later development stage.
-            </p>
-          </section>
-        )}
-
+        </>}
+        {page === 'Signals' && <section className="panel"><div className="section-head"><h2>Published signals</h2><span className="status-pill">{signals.length} RECORDS</span></div>
+          {signalsLoading ? <p>Loading signal records...</p> : signalsError ? <p role="alert">Could not load signals: {signalsError}</p> : signals.length ? <div className="signal-list">{signals.map(renderSignal)}</div> : <div className="empty-state"><b>No signals available</b><p>Signals will show here after a verified market-data and signal-publishing service is connected.</p></div>}
+        </section>}
+        {page === 'History' && <section className="panel"><h2>Signal history</h2><p>Every saved signal is listed with its recorded outcome. Pending signals are not counted as wins or losses.</p>
+          {signals.length ? <div className="signal-list">{signals.map(renderSignal)}</div> : <div className="empty-state"><b>No signal history yet</b><p>Completed and pending records will appear here when signals are published and tracked.</p></div>}
+        </section>}
+        {page === 'Membership' && <section className="panel"><h2>Membership</h2><p>Your membership plan, payment status and trial expiry will appear here after secure billing and trial rules are configured. No payment is being taken yet.</p></section>}
+        {page === 'Support' && <section className="panel"><h2>Customer support</h2><p>Support requests and account assistance will be added in a later stage.</p></section>}
         {message && <section className="panel" role="status">{message}</section>}
-
-        <section className="panel">
-          <button
-            type="button"
-            className="secondary"
-            onClick={signOut}
-            disabled={loading}
-          >
-            {loading ? 'Please wait...' : 'Sign out'}
-          </button>
-        </section>
-
-        <footer>
-          PLUS SIGNALS · Development build · Trading involves risk.
-        </footer>
+        <footer>PLUS SIGNALS · Independent signal information · Trading involves risk.</footer>
       </main>
     </div>
   );
