@@ -70,7 +70,7 @@ export default function App() {
         });
 
         if (error) throw error;
-        setMessage('Welcome back to JOFA AI PRO.');
+        setMessage('Welcome back to PLUS SIGNALS.');
       } else {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
@@ -81,7 +81,7 @@ export default function App() {
 
         setMessage(
           data.session
-            ? 'Your JOFA account has been created.'
+            ? 'Your PLUS SIGNALS account has been created.'
             : 'Registration submitted. Check your email to confirm your account.'
         );
       }
@@ -141,7 +141,7 @@ export default function App() {
       <div className="app-shell">
         <main className="main-content">
           <section className="panel">
-            <h2>JOFA AI PRO</h2>
+            <h2>PLUS SIGNALS</h2>
             <p>Loading your secure workspace...</p>
           </section>
         </main>
@@ -157,8 +157,8 @@ export default function App() {
             <div className="brand">
               <span className="brand-mark">J</span>
               <div>
-                <b>JOFA AI PRO</b>
-                <small>SMART FOREX PLATFORM</small>
+                <b>PLUS SIGNALS</b>
+                <small>SIGNAL PLATFORM</small>
               </div>
             </div>
 
@@ -239,7 +239,7 @@ export default function App() {
           </section>
 
           <footer>
-            JOFA AI PRO · Trading involves risk. No results are guaranteed.
+            PLUS SIGNALS · Trading involves risk. No results are guaranteed.
           </footer>
         </main>
       </div>
@@ -252,8 +252,8 @@ export default function App() {
         <div className="brand">
           <span className="brand-mark">J</span>
           <div>
-            <b>JOFA AI PRO</b>
-            <small>SMART FOREX PLATFORM</small>
+            <b>PLUS SIGNALS</b>
+            <small>SIGNAL PLATFORM</small>
           </div>
         </div>
 
@@ -278,7 +278,7 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div>
-            <small>JOFA AI PRO / WORKSPACE</small>
+            <small>PLUS SIGNALS / WORKSPACE</small>
             <h1>{page}</h1>
           </div>
           <span className="status-pill">ACCOUNT CONNECTED</span>
@@ -287,7 +287,7 @@ export default function App() {
         <section className="panel">
           <p className="eyebrow">SIGNED IN AS</p>
           <h2>{session.user.email}</h2>
-          <p>Your JOFA account is connected.</p>
+          <p>Your PLUS SIGNALS account is connected.</p>
         </section>
 
         {page === 'Overview' && (
@@ -370,7 +370,7 @@ export default function App() {
         </section>
 
         <footer>
-          JOFA AI PRO · Development build · Trading involves risk.
+          PLUS SIGNALS · Development build · Trading involves risk.
         </footer>
       </main>
     </div>
