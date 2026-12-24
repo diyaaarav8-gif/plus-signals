@@ -340,3 +340,42 @@ footer {
     font-size: 9px;
   }
 }
+
+
+/* PLUS SIGNALS dashboard additions */
+.auth-layout { max-width: 760px; }
+.brand-mark { font-family: 'Space Grotesk', sans-serif; }
+.account-panel { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.account-panel h2 { margin-bottom:0; overflow-wrap:anywhere; }
+.signout { margin-top:0; }
+.section-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.section-head h2 { margin-bottom:0; }
+.text-button { border:1px solid var(--border); border-radius:8px; padding:9px 13px; color:var(--accent); background:#142638; }
+.signal-list { display:grid; gap:13px; margin-top:18px; }
+.signal-card { padding:18px; border:1px solid var(--border); border-radius:12px; background:#0b1525; }
+.signal-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.signal-top strong { display:block; font:700 18px 'Space Grotesk',sans-serif; }
+.signal-top small,.signal-details small,.published { display:block; color:var(--muted); font-size:10px; letter-spacing:.7px; margin-top:5px; }
+.direction { padding:8px 11px; border-radius:20px; font-size:10px; font-weight:800; letter-spacing:.5px; }
+.direction.up { color:#57e1b6; background:#10332d; border:1px solid #245b4c; }
+.direction.down { color:#ff9d9d; background:#3a2028; border:1px solid #71404b; }
+.signal-details { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:18px 0 8px; }
+.signal-details b { display:block; margin-top:7px; font-size:13px; overflow-wrap:anywhere; }
+.result.win { color:#57e1b6; }
+.result.loss { color:#ff8585; }
+.result.pending,.result.unresolved { color:#f0c86b; }
+.signal-card p { margin:12px 0 5px; font-size:12px; }
+.empty-state { padding:32px 12px; text-align:center; }
+.empty-state b { color:var(--text); }
+.empty-state p { max-width:520px; margin:9px auto 0; font-size:12px; }
+.stats { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.stats strong { overflow-wrap:anywhere; }
+@media (max-width:900px) {
+  .stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:600px) {
+  .account-panel { align-items:flex-start; flex-direction:column; }
+  .signal-details { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .signal-top { align-items:flex-start; }
+  .status-pill { white-space:nowrap; }
+}
