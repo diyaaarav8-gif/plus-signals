@@ -469,3 +469,11 @@ footer {
 .signal-filter { display:flex; gap:8px; margin:16px 0 20px; }
 .signal-filter button { min-width:76px; padding:10px 15px; color:var(--muted); background:#0b1525; border:1px solid var(--border); border-radius:9px; font-size:12px; font-weight:700; }
 .signal-filter button.active { color:var(--text); border-color:var(--accent); background:#10302d; }
+
+
+/* Two-platform selector */
+.platform-switch { display:flex; gap:8px; margin-top:13px; flex-wrap:wrap; }
+.platform-switch button { padding:9px 13px; border:1px solid var(--border); border-radius:9px; color:var(--muted); background:#0b1525; font-size:12px; font-weight:700; }
+.platform-switch button.active { color:#07131c; background:var(--accent); border-color:var(--accent); }
+.platform-switch button.active.quotex { color:#fff; background:var(--blue); border-color:var(--blue); }
+@media (max-width:520px) { .platform-switch { gap:6px; } .platform-switch button { padding:8px 10px; font-size:11px; } }
