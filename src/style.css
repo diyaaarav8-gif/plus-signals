@@ -464,3 +464,8 @@ footer {
 .scanner-selection b { color:var(--accent); }
 .scanner-notice { margin-bottom:0; padding:13px; background:#0b1525; border:1px solid var(--border); border-radius:10px; font-size:12px; }
 @media (max-width:420px) { .expiry-picker { grid-template-columns:1fr 1fr; gap:8px; } .expiry-option { padding:12px; } .scanner-selection { align-items:flex-start; flex-direction:column; } }
+
+
+.signal-filter { display:flex; gap:8px; margin:16px 0 20px; }
+.signal-filter button { min-width:76px; padding:10px 15px; color:var(--muted); background:#0b1525; border:1px solid var(--border); border-radius:9px; font-size:12px; font-weight:700; }
+.signal-filter button.active { color:var(--text); border-color:var(--accent); background:#10302d; }
