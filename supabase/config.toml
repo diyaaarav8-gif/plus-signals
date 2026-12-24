@@ -1,0 +1,4 @@
+project_id = "hezqgdfhvrupprpaagkm"
+
+[functions.market-scanner]
+verify_jwt = false
