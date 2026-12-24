@@ -301,7 +301,7 @@ export default function App() {
         {page === 'Membership' && <section className="panel"><h2>Membership</h2><p>Your membership plan, payment status and trial expiry will appear here after secure billing and trial rules are configured. No payment is being taken yet.</p></section>}
         {page === 'Support' && <section className="panel"><h2>Customer support</h2><p>Support requests and account assistance will be added in a later stage.</p></section>}
         {message && <section className="panel" role="status">{message}</section>}
-        <nav className="mobile-nav" aria-label="Main navigation">{pages.map((item, index) => <button key={item} type="button" className={page === item ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage(item)}><span aria-hidden="true">{['⌂','⌕','↗','♧','•••'][index]}</span><small>{item}</small></button>)}</nav>
+        <nav className="mobile-nav" aria-label="Main navigation">{pages.map((item, index) => <button key={item} type="button" aria-label={item} aria-current={page === item ? 'page' : undefined} className={page === item ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage(item)}><span className="mobile-nav-icon" aria-hidden="true">{['⌂','⌕','↗','♧','•••'][index]}</span><small>{item}</small></button>)}</nav>
         <footer>PLUS SIGNALS · Independent signal information · Trading involves risk.</footer>
       </main>
     </div>
