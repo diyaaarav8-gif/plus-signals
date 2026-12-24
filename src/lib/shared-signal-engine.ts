@@ -82,12 +82,12 @@ export function analyseForPlatform(
 
   let up = 0;
   let down = 0;
-  if (fast.at(-1)! > slow.at(-1)!) up++;
-  else if (fast.at(-1)! < slow.at(-1)!) down++;
+  if (fast[fast.length - 1] > slow[slow.length - 1]) up++;
+  else if (fast[fast.length - 1] < slow[slow.length - 1]) down++;
   if (currentRsi >= policy.rsiUp[0] && currentRsi <= policy.rsiUp[1]) up++;
   if (currentRsi >= policy.rsiDown[0] && currentRsi <= policy.rsiDown[1]) down++;
-  if (macdLine.at(-1)! > macdSignalLine.at(-1)!) up++;
-  else if (macdLine.at(-1)! < macdSignalLine.at(-1)!) down++;
+  if (macdLine[macdLine.length - 1] > macdSignalLine[macdSignalLine.length - 1]) up++;
+  else if (macdLine[macdLine.length - 1] < macdSignalLine[macdSignalLine.length - 1]) down++;
   if (last.close > last.open) up++;
   else if (last.close < last.open) down++;
   if (last.close > previous.high) up++;
@@ -107,11 +107,11 @@ export function analyseForPlatform(
     confidence: Math.round(score / 5 * 100),
     entry: last.close,
     indicators: {
-      ema9: fast.at(-1)!,
-      ema21: slow.at(-1)!,
+      ema9: fast[fast.length - 1],
+      ema21: slow[slow.length - 1],
       rsi14: Number(currentRsi.toFixed(2)),
-      macd: macdLine.at(-1)!,
-      macdSignal: macdSignalLine.at(-1)!,
+      macd: macdLine[macdLine.length - 1],
+      macdSignal: macdSignalLine[macdSignalLine.length - 1],
     },
     reason: direction
       ? `Shared EMA/RSI/MACD and candle checks passed the ${platform} policy (${score}/5).`
