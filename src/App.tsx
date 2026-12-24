@@ -221,12 +221,8 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div><small>PLUS SIGNALS / WORKSPACE</small><h1>{page}</h1></div>
-          <span className="status-pill">ACCOUNT CONNECTED</span>
-        </header>
-        <section className="panel account-panel">
-          <div><p className="eyebrow">SIGNED IN AS</p><h2>{session.user.email}</h2></div>
           <button type="button" className="secondary signout" onClick={signOut} disabled={loading}>{loading ? 'Please wait...' : 'Sign out'}</button>
-        </section>
+        </header>
         {page === 'Overview' && <>
           <section className="panel welcome"><p className="eyebrow">DAILY PERFORMANCE · LAGOS TIME</p><h2>Your signal performance</h2><p>Counts below come from saved signal records. No sample or invented trades are included.</p>
             <div className="stats">
