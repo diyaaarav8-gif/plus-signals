@@ -2,7 +2,8 @@
 // Deploy as a Supabase Edge Function named "scan-market".
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 // TWELVEDATA_API_KEY, SCAN_TRIGGER_SECRET.
-const PAIRS = ["EUR/USD", "GBP/USD", "USD/JPY", "USD/CHF", "USD/CAD", "AUD/USD", "NZD/USD", "EUR/GBP", "EUR/JPY", "GBP/JPY"];
+// Low-usage starter set: two major pairs. Each market-data request is shared by both platforms and both expiry options.
+const PAIRS = ["EUR/USD", "GBP/USD"];
 const headers = (key: string) => ({
   "apikey": key,
   "Authorization": `Bearer ${key}`,
