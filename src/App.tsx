@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 
-type Page = 'Overview' | 'Signals' | 'History' | 'Membership' | 'Support';
+type Page = 'Home' | 'Scanner' | 'Signals' | 'Alerts' | 'More' | 'History' | 'Membership' | 'Support';
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
@@ -24,7 +24,7 @@ type Signal = {
   expires_at?: string | null;
 };
 
-const pages: Page[] = ['Overview', 'Signals', 'History', 'Membership', 'Support'];
+const pages: Page[] = ['Home', 'Scanner', 'Signals', 'Alerts', 'More'];
 const lagosDate = (value: string) =>
   new Intl.DateTimeFormat('en-NG', {
     timeZone: 'Africa/Lagos',
@@ -48,7 +48,7 @@ const countdownLabel = (expiresAt: string | null | undefined, now: number) => {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>('Overview');
+  const [page, setPage] = useState<Page>('Home');
   const [session, setSession] = useState<Session | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>('signin');
   const [email, setEmail] = useState('');
@@ -271,7 +271,7 @@ export default function App() {
             <button type="button" className="secondary signout" onClick={signOut} disabled={loading}>{loading ? 'Please wait...' : 'Sign out'}</button>
           </div>
         </header>
-        {page === 'Overview' && <>
+        {page === 'Home' && <>
           <section className="panel welcome"><p className="eyebrow">DAILY PERFORMANCE · LAGOS TIME</p><h2>Your signal performance</h2><p>Counts below come from saved signal records. No sample or invented trades are included.</p>
             <div className="stats">
               <div><small>TODAY'S SIGNALS</small><strong>{stats.total}</strong></div>
@@ -285,6 +285,9 @@ export default function App() {
             {signalsLoading ? <p>Loading signal records...</p> : signalsError ? <p role="alert">Could not load signals: {signalsError}</p> : signals.length ? <div className="signal-list">{signals.slice(0, 3).map(renderSignal)}</div> : <div className="empty-state"><b>No published signals yet</b><p>When verified signals are published to the database, they will appear here. This dashboard will not create fake signals.</p></div>}
           </section>
         </>}
+        {page === 'Scanner' && <section className="panel"><p className="eyebrow">MARKET WATCH</p><h2>Market Scanner</h2><span className="status-pill">LIVE SCANNING NOT CONNECTED</span><p>The scanner screen is ready. We will connect and validate a reliable live market-data feed before showing any trading recommendations.</p><div className="scanner-steps"><div><b>01 · Market data</b><small>Connect and validate live prices.</small></div><div><b>02 · Market analysis</b><small>Check trend, momentum and volatility.</small></div><div><b>03 · Signal confirmation</b><small>Publish only when the rules are met.</small></div></div></section>}
+        {page === 'Alerts' && <section className="panel"><p className="eyebrow">SIGNAL UPDATES</p><h2>Alerts</h2><p>This feed shows recent signal records. Push notifications will be added after signal publishing is connected.</p>{signals.length ? <div className="signal-list">{signals.slice(0,10).map(renderSignal)}</div> : <div className="empty-state"><b>No alerts yet</b><p>New verified signals and recorded results will appear here.</p></div>}</section>}
+        {page === 'More' && <section className="panel"><p className="eyebrow">MORE FROM PLUS SIGNALS</p><h2>More</h2><div className="more-links"><button type="button" onClick={() => setPage('History')}><b>Signal History</b><small>Review recorded signals and outcomes</small></button><button type="button" onClick={() => setPage('Membership')}><b>Membership</b><small>Plans and trial information</small></button><button type="button" onClick={() => setPage('Support')}><b>Support</b><small>Account and app assistance</small></button></div></section>}
         {page === 'Signals' && <section className="panel"><div className="section-head"><h2>Published signals</h2><span className="status-pill">{signals.length} RECORDS</span></div>
           {signalsLoading ? <p>Loading signal records...</p> : signalsError ? <p role="alert">Could not load signals: {signalsError}</p> : signals.length ? <div className="signal-list">{signals.map(renderSignal)}</div> : <div className="empty-state"><b>No signals available</b><p>Signals will show here after a verified market-data and signal-publishing service is connected.</p></div>}
         </section>}
@@ -294,6 +297,7 @@ export default function App() {
         {page === 'Membership' && <section className="panel"><h2>Membership</h2><p>Your membership plan, payment status and trial expiry will appear here after secure billing and trial rules are configured. No payment is being taken yet.</p></section>}
         {page === 'Support' && <section className="panel"><h2>Customer support</h2><p>Support requests and account assistance will be added in a later stage.</p></section>}
         {message && <section className="panel" role="status">{message}</section>}
+        <nav className="mobile-nav" aria-label="Main navigation">{pages.map((item, index) => <button key={item} type="button" className={page === item ? 'mobile-nav-item active' : 'mobile-nav-item'} onClick={() => setPage(item)}><span aria-hidden="true">{['⌂','⌕','↗','♧','•••'][index]}</span><small>{item}</small></button>)}</nav>
         <footer>PLUS SIGNALS · Independent signal information · Trading involves risk.</footer>
       </main>
     </div>
