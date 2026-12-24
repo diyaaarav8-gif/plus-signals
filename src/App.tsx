@@ -28,6 +28,19 @@ const lagosDate = (value: string) =>
   }).format(new Date(value));
 const outcomeLabel = (signal: Signal) =>
   signal.outcome || signal.status || 'PENDING';
+const lagosDateKey = (value: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(value);
+const countdownLabel = (expiresAt: string | null | undefined, now: number) => {
+  if (!expiresAt) return 'Not set';
+  const remaining = Math.max(0, Math.floor((new Date(expiresAt).getTime() - now) / 1000));
+  if (remaining <= 0) return 'Expiry reached · result pending';
+  const hours = Math.floor(remaining / 3600);
+  const minutes = Math.floor((remaining % 3600) / 60);
+  const seconds = remaining % 60;
+  return hours > 0
+    ? `${hours}h ${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`
+    : `${String(minutes).padStart(2, '0')}m ${String(seconds).padStart(2, '0')}s`;
+}
 
 export default function App() {
   const [page, setPage] = useState<Page>('Overview');
@@ -41,6 +54,12 @@ export default function App() {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [signalsLoading, setSignalsLoading] = useState(false);
   const [signalsError, setSignalsError] = useState('');
+  const [clock, setClock] = useState(Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data, error }) => {
@@ -87,13 +106,8 @@ export default function App() {
   }, [session]);
 
   const stats = useMemo(() => {
-    const today = new Date();
-    const todaySignals = signals.filter(signal => {
-      const date = new Date(signal.published_at);
-      return date.getFullYear() === today.getFullYear() &&
-        date.getMonth() === today.getMonth() &&
-        date.getDate() === today.getDate();
-    });
+    const todayKey = lagosDateKey(new Date());
+    const todaySignals = signals.filter(signal => lagosDateKey(new Date(signal.published_at)) === todayKey);
     const wins = todaySignals.filter(signal => signal.outcome === 'WIN').length;
     const losses = todaySignals.filter(signal => signal.outcome === 'LOSS').length;
     const pending = todaySignals.filter(signal => !signal.outcome || signal.outcome === 'UNRESOLVED').length;
@@ -188,7 +202,7 @@ export default function App() {
         </div>
         <div className="signal-details">
           <div><small>ENTRY PRICE</small><b>{signal.entry_price ?? '—'}</b></div>
-          <div><small>EXPIRY</small><b>{signal.expires_at ? lagosDate(signal.expires_at) : 'Not set'}</b></div>
+          <div><small>EXPIRY / COUNTDOWN</small><b>{signal.expires_at ? lagosDate(signal.expires_at) : 'Not set'}</b><small>{countdownLabel(signal.expires_at, clock)}</small></div>
           <div><small>RESULT</small><b className={'result ' + result.toLowerCase()}>{result.replace('_', ' ')}</b></div>
         </div>
         {signal.rationale && <p>{signal.rationale}</p>}
