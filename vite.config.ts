@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite'; import react from '@vitejs/plugin-react'; import { VitePWA } from 'vite-plugin-pwa';
-export default defineConfig({plugins:[react(),VitePWA({registerType:'autoUpdate',manifest:{name:'PLUS SIGNALS',short_name:'PLUS',description:'Pocket Option and market signal analysis',theme_color:'#080808',background_color:'#080808',display:'standalone',start_url:'/',icons:[]}})]});
+export default defineConfig({plugins:[react(),VitePWA({registerType:'autoUpdate',manifest:{name:'PLUS SIGNALS',short_name:'PLUS',description:'Pocket Option and market signal analysis',theme_color:'#080808',background_color:'#080808',display:'standalone',start_url:'/',icons:[{src:'/favicon.svg',sizes:'any',type:'image/svg+xml'}]}})]});
