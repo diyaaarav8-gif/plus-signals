@@ -3,6 +3,11 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 
 type Page = 'Overview' | 'Signals' | 'History' | 'Membership' | 'Support';
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
 type AuthMode = 'signin' | 'signup';
 type Signal = {
   id: string;
@@ -55,6 +60,29 @@ export default function App() {
   const [signalsLoading, setSignalsLoading] = useState(false);
   const [signalsError, setSignalsError] = useState('');
   const [clock, setClock] = useState(Date.now());
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isInstalled, setIsInstalled] = useState(
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+
+  useEffect(() => {
+    const onInstallAvailable = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as BeforeInstallPromptEvent);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setInstallPrompt(null);
+      setMessage('PLUS SIGNALS has been installed on your device.');
+    };
+    window.addEventListener('beforeinstallprompt', onInstallAvailable);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstallAvailable);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
@@ -151,6 +179,23 @@ export default function App() {
     setLoading(false);
   }
 
+  async function installApp() {
+    if (isInstalled) {
+      setMessage('PLUS SIGNALS is already installed on this device.');
+      return;
+    }
+    if (installPrompt) {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        setMessage('Installation started. Follow the prompt on your device.');
+      }
+      setInstallPrompt(null);
+      return;
+    }
+    setMessage('To install PLUS SIGNALS: open this page in Chrome, tap the three dots (⋮), then choose Install app or Add to Home screen.');
+  }
+
   async function signOut() {
     setLoading(true);
     const { error } = await supabase.auth.signOut();
@@ -221,7 +266,10 @@ export default function App() {
       <main className="main-content">
         <header className="topbar">
           <div><small>PLUS SIGNALS / WORKSPACE</small><h1>{page}</h1></div>
-          <button type="button" className="secondary signout" onClick={signOut} disabled={loading}>{loading ? 'Please wait...' : 'Sign out'}</button>
+          <div className="topbar-actions">
+            <button type="button" className="secondary install-button" onClick={installApp}>{isInstalled ? 'App installed' : 'Install App'}</button>
+            <button type="button" className="secondary signout" onClick={signOut} disabled={loading}>{loading ? 'Please wait...' : 'Sign out'}</button>
+          </div>
         </header>
         {page === 'Overview' && <>
           <section className="panel welcome"><p className="eyebrow">DAILY PERFORMANCE · LAGOS TIME</p><h2>Your signal performance</h2><p>Counts below come from saved signal records. No sample or invented trades are included.</p>
