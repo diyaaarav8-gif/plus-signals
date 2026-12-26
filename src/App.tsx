@@ -65,6 +65,8 @@ export default function App() {
   const [signals, setSignals] = useState<Signal[]>([]);
   const [signalsLoading, setSignalsLoading] = useState(false);
   const [signalsError, setSignalsError] = useState('');
+  const [scannerRunLoading, setScannerRunLoading] = useState(false);
+  const [scannerRunResult, setScannerRunResult] = useState('');
   const [expiryMinutes, setExpiryMinutes] = useState<1 | 5>(1);
   const [signalExpiryFilter, setSignalExpiryFilter] = useState<'all' | 60 | 300>('all');
   const [clock, setClock] = useState(Date.now());
@@ -209,6 +211,23 @@ export default function App() {
     setMessage('To install PLUS SIGNALS: open this page in Chrome, tap the three dots (⋮), then choose Install app or Add to Home screen.');
   }
 
+  async function runScanner() {
+    setScannerRunLoading(true);
+    setScannerRunResult('');
+    try {
+      const { data, error } = await supabase.functions.invoke('scan-market', { body: {} });
+      if (error) {
+        const detail = data?.error || error.message || 'Scanner request failed.';
+        throw new Error(detail);
+      }
+      setScannerRunResult(data?.error || `Scan completed. Markets checked: ${data?.scanned ?? 0}; reference-only setups: ${data?.referenceOnly ?? 0}; skipped: ${data?.skipped ?? 0}. ${data?.signalsPublished === false ? 'No broker signals were published because verified broker prices are not connected.' : ''} ${Array.isArray(data?.errors) && data.errors.length ? data.errors.join(' · ') : ''}`);
+    } catch (error) {
+      setScannerRunResult(error instanceof Error ? error.message : 'Scanner request failed.');
+    } finally {
+      setScannerRunLoading(false);
+    }
+  }
+
   async function signOut() {
     setLoading(true);
     const { error } = await supabase.auth.signOut();
@@ -301,7 +320,7 @@ export default function App() {
             {signalsLoading ? <p>Loading signal records...</p> : signalsError ? <p role="alert">Could not load signals: {signalsError}</p> : platformSignals.length ? <div className="signal-list">{platformSignals.slice(0, 3).map(renderSignal)}</div> : <div className="empty-state"><b>No published signals for this platform yet</b><p>When verified {platformMode === 'pocket_option' ? 'Pocket Option' : 'Quotex'} signals are published to the database, they will appear here. This dashboard will not create fake signals.</p></div>}
           </section>
         </>}
-        {page === 'Scanner' && <><section className="panel"><p className="eyebrow">{platformMode === 'pocket_option' ? 'POCKET OPTION · MARKET WATCH' : 'QUOTEX · MARKET WATCH'}</p><h2>Market Scanner</h2><p>Choose the expiry for the {platformMode === 'pocket_option' ? 'Pocket Option' : 'Quotex'} scanner. Both platforms use the shared indicator engine with separate platform rules and signal histories.</p><div className="expiry-picker" role="group" aria-label="Signal expiry"><button type="button" className={expiryMinutes === 1 ? 'expiry-option active' : 'expiry-option'} aria-pressed={expiryMinutes === 1} onClick={() => setExpiryMinutes(1)}><strong>1 MINUTE</strong><small>Fast expiry</small></button><button type="button" className={expiryMinutes === 5 ? 'expiry-option active' : 'expiry-option'} aria-pressed={expiryMinutes === 5} onClick={() => setExpiryMinutes(5)}><strong>5 MINUTES</strong><small>Longer expiry</small></button></div><div className="scanner-selection"><b>Selected expiry: {expiryMinutes} minute{expiryMinutes === 1 ? '' : 's'}</b><span className="status-pill">LIVE SCANNING NOT CONNECTED</span></div><p className="scanner-notice">The expiry selector is ready. Live market data and the signal engine still need to be connected and tested. No practice or fabricated signals will be shown as live signals.</p></section><section className="panel"><h2>How the scanner will work</h2><div className="scanner-steps"><div><b>01 · Market data</b><small>Read current prices and candles for each supported pair.</small></div><div><b>02 · Market analysis</b><small>Evaluate trend, momentum, candle patterns and volatility for the selected expiry.</small></div><div><b>03 · Signal confirmation</b><small>Publish UP (CALL) or DOWN (PUT) only when the setup passes the confirmation rules.</small></div></div></section></>}
+        {page === 'Scanner' && <><section className="panel"><p className="eyebrow">{platformMode === 'pocket_option' ? 'POCKET OPTION · MARKET WATCH' : 'QUOTEX · MARKET WATCH'}</p><h2>Market Scanner</h2><p>Choose the expiry for the {platformMode === 'pocket_option' ? 'Pocket Option' : 'Quotex'} scanner. Both platforms use the shared indicator engine with separate platform rules and signal histories.</p><div className="expiry-picker" role="group" aria-label="Signal expiry"><button type="button" className={expiryMinutes === 1 ? 'expiry-option active' : 'expiry-option'} aria-pressed={expiryMinutes === 1} onClick={() => setExpiryMinutes(1)}><strong>1 MINUTE</strong><small>Fast expiry</small></button><button type="button" className={expiryMinutes === 5 ? 'expiry-option active' : 'expiry-option'} aria-pressed={expiryMinutes === 5} onClick={() => setExpiryMinutes(5)}><strong>5 MINUTES</strong><small>Longer expiry</small></button></div><div className="scanner-selection"><b>Selected expiry: {expiryMinutes} minute{expiryMinutes === 1 ? '' : 's'}</b><span className="status-pill">AUTHENTICATED SCANNER CONNECTION</span></div><button type="button" onClick={runScanner} disabled={scannerRunLoading}>{scannerRunLoading ? "Checking markets..." : "Run market scan"}</button><p className="scanner-notice">This runs the authenticated backend scanner for diagnostics. Twelve Data is reference FX data only; it cannot verify Pocket Option or Quotex prices. The scanner will not publish broker signals from unverified prices.</p>{scannerRunResult && <p role="status">{scannerRunResult}</p>}</section><section className="panel"><h2>How the scanner will work</h2><div className="scanner-steps"><div><b>01 · Market data</b><small>Read current prices and candles for each supported pair.</small></div><div><b>02 · Market analysis</b><small>Evaluate trend, momentum, candle patterns and volatility for the selected expiry.</small></div><div><b>03 · Signal confirmation</b><small>Publish UP (CALL) or DOWN (PUT) only when the setup passes the confirmation rules.</small></div></div></section></>}
         {page === 'Alerts' && <section className="panel"><p className="eyebrow">SIGNAL UPDATES</p><h2>Alerts</h2><p>This feed shows recent {platformMode === 'pocket_option' ? 'Pocket Option' : 'Quotex'} signal records. Push notifications will be added after signal publishing is connected.</p>{platformSignals.length ? <div className="signal-list">{platformSignals.slice(0,10).map(renderSignal)}</div> : <div className="empty-state"><b>No alerts yet</b><p>New verified signals and recorded results will appear here.</p></div>}</section>}
         {page === 'More' && <section className="panel"><p className="eyebrow">MORE FROM PLUS SIGNALS</p><h2>More</h2><div className="more-links"><button type="button" onClick={() => setPage('History')}><b>Signal History</b><small>Review recorded signals and outcomes</small></button><button type="button" onClick={() => setPage('Membership')}><b>Membership</b><small>Plans and trial information</small></button><button type="button" onClick={() => setPage('Support')}><b>Support</b><small>Account and app assistance</small></button></div></section>}
         {page === 'Signals' && <section className="panel"><div className="section-head"><div><p className="eyebrow">{platformMode === 'pocket_option' ? 'POCKET OPTION · LIVE FEED' : 'QUOTEX · LIVE FEED'}</p><h2>Published signals</h2></div><span className="status-pill">{visibleSignals.length} SHOWN</span></div><div className="signal-filter" role="group" aria-label="Filter signals by expiry"><button type="button" className={signalExpiryFilter === 'all' ? 'active' : ''} aria-pressed={signalExpiryFilter === 'all'} onClick={() => setSignalExpiryFilter('all')}>ALL</button><button type="button" className={signalExpiryFilter === 60 ? 'active' : ''} aria-pressed={signalExpiryFilter === 60} onClick={() => setSignalExpiryFilter(60)}>1 MIN</button><button type="button" className={signalExpiryFilter === 300 ? 'active' : ''} aria-pressed={signalExpiryFilter === 300} onClick={() => setSignalExpiryFilter(300)}>5 MIN</button></div>
