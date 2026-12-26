@@ -203,6 +203,7 @@ Deno.serve(async (req) => {
   return Response.json({
     ...counts,
     referenceOnlySignals,
+    feedChecks,
     signalsPublished: false,
     note: "Twelve Data and BiQuote are general reference feeds only. BiQuote is an indicative MT5/CFD source, not a verified Pocket Option or Quotex quote. Broker signal publishing remains disabled until broker-specific prices are independently verified. No signal is created from these reference prices.",
   }, { headers: { ...cors, "Content-Type": "application/json" } });
