@@ -3,10 +3,11 @@
 The app currently reads signal records from Supabase. This Edge Function is the trusted server-side publisher that can create real, source-attributed signals.
 
 ## Important limitations
-- This uses Twelve Data's standard FX candles as a reference feed. It does **not** read Pocket Option or Quotex OTC prices.
-- Signals are published only when the indicator checks pass. They are not guaranteed wins.
-- This first version publishes separate 1-minute and 5-minute records. It does not yet verify WIN/LOSS at expiry.
-- Never put the service-role key or Twelve Data key in the browser app.
+- Twelve Data provides general FX reference candles. It does **not** read Pocket Option or Quotex OTC prices.
+- The scanner may calculate reference-only analysis for diagnostics, but broker signal publishing is deliberately disabled until a verified broker-specific feed is connected.
+- Do not treat reference-only analysis as a trade signal or claim that it matches either broker's OTC price.
+- WIN/LOSS results must not be marked automatically without a trusted price feed and an explicit result-checking process.
+- Never put the service-role key or market-data API key in the browser app.
 
 ## Deploy
 1. Install the Supabase CLI and link the existing Supabase project.
