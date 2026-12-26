@@ -247,7 +247,7 @@ export default function App() {
       <div className="app-shell">
         <main className="main-content auth-layout">
           <section className="panel welcome">
-            <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION + QUOTEX SIGNALS</small></div></div>
+            <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION SIGNALS</small></div></div>
             <p className="eyebrow">YOUR TRADING WORKSPACE</p>
             <h1>{authMode === 'signin' ? 'Welcome back' : 'Create your account'}</h1>
             <p>Access your signals, performance history and membership in one place.</p>
@@ -295,7 +295,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION + QUOTEX SIGNALS</small></div></div>
+        <div className="brand"><span className="brand-mark">P</span><div><b>PLUS SIGNALS</b><small>POCKET OPTION SIGNALS</small></div></div>
         <nav>{pages.map(item => <button key={item} type="button" className={page === item ? 'nav-item active' : 'nav-item'} onClick={() => setPage(item)}>{item}</button>)}</nav>
         <p className="sidebar-note">Signals are analytical information, not guaranteed outcomes. Always verify market conditions.</p>
       </aside>
