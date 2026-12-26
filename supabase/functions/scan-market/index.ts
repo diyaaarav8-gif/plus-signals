@@ -72,7 +72,8 @@ Deno.serve(async (req) => {
   }
 
   const dbHeaders = headers(serviceKey);
-  const counts = { scanned: 0, published: 0, skipped: 0, errors: [] as string[] };
+  const counts = { scanned: 0, published: 0, referenceOnly: 0, skipped: 0, errors: [] as string[] };
+  const referenceOnlySignals: Array<{ pair: string; platform: string; direction: string; confidence: number }> = [];
   for (const pair of PAIRS) {
     try {
       const url = new URL("https://api.twelvedata.com/time_series");
@@ -96,7 +97,18 @@ Deno.serve(async (req) => {
         const result = analyse(candles, platform);
         if (!result) { counts.skipped++; continue; }
 
-        // Emit both requested durations as distinct records; they are independently tracked.
+        // Twelve Data is a general FX reference feed, not a verified broker quote.
+        // Keep analysis visible for diagnostics, but never publish it as a broker signal.
+        referenceOnlySignals.push({
+          pair,
+          platform,
+          direction: result.direction,
+          confidence: result.confidence,
+        });
+        counts.referenceOnly++;
+        continue;
+
+        // Publication remains disabled until a verified broker-specific feed is connected.
         for (const expirySeconds of [60, 300]) {
           const recentUrl = new URL(`${supabaseUrl}/rest/v1/signals`);
           recentUrl.searchParams.set("select", "id");
@@ -139,6 +151,8 @@ Deno.serve(async (req) => {
   }
   return Response.json({
     ...counts,
-    note: "Signals use Twelve Data reference prices, not Pocket Option or Quotex OTC quotes. Expiry outcomes are not auto-verified by this function.",
+    referenceOnlySignals,
+    signalsPublished: false,
+    note: "Twelve Data reference analysis only. Broker signal publishing is disabled until verified Pocket Option and Quotex price feeds are connected. No signal is created from these reference prices.",
   });
 });
