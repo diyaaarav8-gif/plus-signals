@@ -4,6 +4,11 @@
 // TWELVEDATA_API_KEY, SCAN_TRIGGER_SECRET.
 // Low-usage starter set: two major pairs. Each market-data request is shared by both platforms and both expiry options.
 const PAIRS = ["EUR/USD", "GBP/USD"];
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
 const headers = (key: string) => ({
   "apikey": key,
   "Authorization": `Bearer ${key}`,
@@ -59,16 +64,24 @@ function analyse(candles: Candle[], platform: "pocket_option" | "quotex") {
 }
 
 Deno.serve(async (req) => {
-  if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  const triggerSecret = Deno.env.get("SCAN_TRIGGER_SECRET");
-  if (!triggerSecret || req.headers.get("x-scan-secret") !== triggerSecret) {
-    return new Response("Unauthorized", { status: 401 });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return Response.json({ error: "POST required" }, { status: 405, headers: cors });
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const tdKey = Deno.env.get("TWELVEDATA_API_KEY");
-  if (!supabaseUrl || !serviceKey || !tdKey) {
-    return Response.json({ error: "Scanner secrets are not configured." }, { status: 503 });
+  const authorization = req.headers.get("Authorization");
+  if (!supabaseUrl || !anonKey || !serviceKey || !tdKey) {
+    return Response.json({ error: "Scanner secrets are not configured. Check TWELVEDATA_API_KEY and Supabase function environment." }, { status: 503, headers: cors });
+  }
+  if (!authorization?.startsWith("Bearer ")) {
+    return Response.json({ error: "Sign in to run the scanner." }, { status: 401, headers: cors });
+  }
+  const userCheck = await fetch(`${supabaseUrl}/auth/v1/user`, {
+    headers: { apikey: anonKey, Authorization: authorization },
+  });
+  if (!userCheck.ok) {
+    return Response.json({ error: "Your session is invalid or expired. Please sign in again." }, { status: 401, headers: cors });
   }
 
   const dbHeaders = headers(serviceKey);
@@ -154,5 +167,5 @@ Deno.serve(async (req) => {
     referenceOnlySignals,
     signalsPublished: false,
     note: "Twelve Data reference analysis only. Broker signal publishing is disabled until verified Pocket Option and Quotex price feeds are connected. No signal is created from these reference prices.",
-  });
+  }, { headers: { ...cors, "Content-Type": "application/json" } });
 });
