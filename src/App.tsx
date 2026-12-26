@@ -220,7 +220,8 @@ export default function App() {
         const detail = data?.error || error.message || 'Scanner request failed.';
         throw new Error(detail);
       }
-      setScannerRunResult(data?.error || `Scan completed. Markets checked: ${data?.scanned ?? 0}; reference-only setups: ${data?.referenceOnly ?? 0}; skipped: ${data?.skipped ?? 0}. ${data?.signalsPublished === false ? 'No broker signals were published because verified broker prices are not connected.' : ''} ${Array.isArray(data?.errors) && data.errors.length ? data.errors.join(' · ') : ''}`);
+      const feedSummary = Array.isArray(data?.feedChecks) ? ` Feed checks: ${data.feedChecks.map((item: any) => `${item.pair}: Twelve Data ${item.twelveData}; BiQuote ${item.biquote?.status || 'UNKNOWN'}${item.biquote?.reason ? ` (${item.biquote.reason})` : ''}${item.biquote?.latestCandleTime ? `; latest candle ${item.biquote.latestCandleTime}` : ''}`).join(' | ')}` : ' Feed diagnostics were not returned by the server.';
+      setScannerRunResult(data?.error || `Scan completed. Markets checked: ${data?.scanned ?? 0}; reference-only setups: ${data?.referenceOnly ?? 0}; skipped: ${data?.skipped ?? 0}. ${data?.signalsPublished === false ? 'No broker signals were published because verified broker prices are not connected.' : ''}${feedSummary} ${Array.isArray(data?.errors) && data.errors.length ? data.errors.join(' · ') : ''}`);
     } catch (error) {
       setScannerRunResult(error instanceof Error ? error.message : 'Scanner request failed.');
     } finally {
