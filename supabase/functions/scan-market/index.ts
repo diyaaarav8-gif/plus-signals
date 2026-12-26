@@ -24,7 +24,7 @@ function ema(values: number[], period: number): number[] {
     return out;
   }, []);
 }
-function analyse(candles: Candle[], platform: "pocket_option" | "quotex") {
+function analyse(candles: Candle[]) {
   if (candles.length < 35) return null;
   const close = candles.map(c => c.close);
   if (close.some(v => !Number.isFinite(v) || v <= 0)) return null;
@@ -41,8 +41,8 @@ function analyse(candles: Candle[], platform: "pocket_option" | "quotex") {
   let up = 0, down = 0;
   if (fast[fast.length - 1] > slow[slow.length - 1]) up++;
   if (fast[fast.length - 1] < slow[slow.length - 1]) down++;
-  const upBand = platform === "pocket_option" ? [52, 68] : [53, 67];
-  const downBand = platform === "pocket_option" ? [32, 48] : [33, 47];
+  const upBand = [52, 68];
+  const downBand = [32, 48];
   if (rsi >= upBand[0] && rsi <= upBand[1]) up++;
   if (rsi >= downBand[0] && rsi <= downBand[1]) down++;
   if (macd[macd.length - 1] > macdSignal[macdSignal.length - 1]) up++;
@@ -108,11 +108,11 @@ Deno.serve(async (req) => {
       counts.scanned++;
 
             // Twelve Data is retained as the sole general FX reference feed.
-      // It is NOT a verified Pocket Option or Quotex price feed.
+      // It is NOT a verified Pocket Option price feed.
       feedChecks.push({ pair, twelveData: "REFERENCE_OK" });
 
-      for (const platform of ["pocket_option", "quotex"] as const) {
-        const result = analyse(candles, platform);
+      for (const platform of ["pocket_option"] as const) {
+        const result = analyse(candles);
         if (!result) { counts.skipped++; continue; }
 
         // Twelve Data is a general FX reference feed, not a verified broker quote.
@@ -172,6 +172,6 @@ Deno.serve(async (req) => {
     referenceOnlySignals,
     feedChecks,
     signalsPublished: false,
-    note: "Twelve Data is a general FX reference feed, not a verified Pocket Option or Quotex quote. Broker signal publishing remains disabled until broker-specific prices are independently verified. No signal is created from these reference prices.",
+    note: "Twelve Data is a general FX reference feed, not a verified Pocket Option quote. Broker signal publishing remains disabled until broker-specific prices are independently verified. No signal is created from these reference prices.",
   }, { headers: { ...cors, "Content-Type": "application/json" } });
 });
