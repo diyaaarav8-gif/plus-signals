@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
   const dbHeaders = headers(serviceKey);
   const counts = { scanned: 0, published: 0, referenceOnly: 0, skipped: 0, errors: [] as string[] };
   const referenceOnlySignals: Array<{ pair: string; platform: string; direction: string; confidence: number }> = [];
+  const feedChecks: Array<Record<string, unknown>> = [];
   for (const pair of PAIRS) {
     try {
       const url = new URL("https://api.twelvedata.com/time_series");
@@ -105,6 +106,43 @@ Deno.serve(async (req) => {
         open: Number(v.open), high: Number(v.high), low: Number(v.low), close: Number(v.close),
       })).sort((a: Candle, b: Candle) => Date.parse(a.datetime) - Date.parse(b.datetime));
       counts.scanned++;
+
+      // Add BiQuote as a second FREE reference feed (no key or signup).
+      // It is an independent MT5/CFD reference source, NOT Pocket Option/Quotex pricing.
+      const biquoteSymbol = pair.replace("/", "");
+      let biquoteCheck: Record<string, unknown> = { provider: "BiQuote", symbol: biquoteSymbol, status: "UNAVAILABLE" };
+      try {
+        const bqUrl = new URL(`https://biquote.io/api/${encodeURIComponent(biquoteSymbol)}/ohlc`);
+        bqUrl.searchParams.set("interval", "1m");
+        bqUrl.searchParams.set("limit", "3");
+        const bqResponse = await fetch(bqUrl, { signal: AbortSignal.timeout(8000) });
+        const bqPayload = await bqResponse.json();
+        const bars = Array.isArray(bqPayload?.bars) ? bqPayload.bars : [];
+        const latestBar = bars[bars.length - 1];
+        if (!bqResponse.ok || !latestBar) {
+          biquoteCheck = { provider: "BiQuote", symbol: biquoteSymbol, status: "UNAVAILABLE", reason: bqPayload?.message || `HTTP ${bqResponse.status}` };
+        } else {
+          const bqTime = Date.parse(latestBar.openTime);
+          const bqAgeMs = Date.now() - bqTime;
+          const bqClose = Number(latestBar.close);
+          const tdClose = candles[candles.length - 1].close;
+          const divergencePct = Number.isFinite(bqClose) && tdClose > 0
+            ? Math.abs((bqClose - tdClose) / tdClose) * 100 : null;
+          const fresh = Number.isFinite(bqAgeMs) && bqAgeMs >= -60000 && bqAgeMs <= 300000;
+          biquoteCheck = {
+            provider: "BiQuote", symbol: biquoteSymbol,
+            status: fresh && Number.isFinite(bqClose) && bqClose > 0 ? "REFERENCE_OK" : "STALE_OR_INVALID",
+            latestCandleTime: latestBar.openTime,
+            latestClose: Number.isFinite(bqClose) ? bqClose : null,
+            source: latestBar.source || bqPayload?.source || "BiQuote MT5/CFD feed",
+            divergenceFromTwelveDataPercent: divergencePct === null ? null : Number(divergencePct.toFixed(5)),
+            note: "Indicative reference price; not a Pocket Option or Quotex quote."
+          };
+        }
+      } catch (bqError) {
+        biquoteCheck = { provider: "BiQuote", symbol: biquoteSymbol, status: "UNAVAILABLE", reason: bqError instanceof Error ? bqError.message : String(bqError) };
+      }
+      feedChecks.push({ pair, twelveData: "REFERENCE_OK", biquote: biquoteCheck });
 
       for (const platform of ["pocket_option", "quotex"] as const) {
         const result = analyse(candles, platform);
@@ -166,6 +204,6 @@ Deno.serve(async (req) => {
     ...counts,
     referenceOnlySignals,
     signalsPublished: false,
-    note: "Twelve Data reference analysis only. Broker signal publishing is disabled until verified Pocket Option and Quotex price feeds are connected. No signal is created from these reference prices.",
+    note: "Twelve Data and BiQuote are general reference feeds only. BiQuote is an indicative MT5/CFD source, not a verified Pocket Option or Quotex quote. Broker signal publishing remains disabled until broker-specific prices are independently verified. No signal is created from these reference prices.",
   }, { headers: { ...cors, "Content-Type": "application/json" } });
 });
