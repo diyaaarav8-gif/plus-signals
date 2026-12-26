@@ -29,16 +29,16 @@ jobs:
           fi
 
       - name: Deploy market-scanner
-        run: supabase functions deploy market-scanner --project-ref hezqgdfhvrupprpaagkm
+        run: supabase functions deploy market-scanner --project-ref hezqgdfhvrupprpaagkm --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy scan-market
-        run: supabase functions deploy scan-market --project-ref hezqgdfhvrupprpaagkm
+        run: supabase functions deploy scan-market --project-ref hezqgdfhvrupprpaagkm --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
 
       - name: Deploy OTCharts connection check
-        run: supabase functions deploy otcharts-connection-check --project-ref hezqgdfhvrupprpaagkm
+        run: supabase functions deploy otcharts-connection-check --project-ref hezqgdfhvrupprpaagkm --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
