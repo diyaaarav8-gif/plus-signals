@@ -121,6 +121,16 @@ Deno.serve(async (req) => {
         results.push({ pair, status: "NO_SIGNAL", score: setup.score, rsi: setup.rsi });
         continue;
       }
+      // Twelve Data is a general FX reference feed, not a verified Pocket Option
+      // or Quotex quote feed. Never publish these prices as broker signals.
+      results.push({
+        pair,
+        status: "REFERENCE_ONLY_NOT_PUBLISHED",
+        direction: setup.direction,
+        confidence_score: setup.confidence,
+        reason: "Broker-specific live price feed is not connected.",
+      });
+      continue;
       const duplicateUrl = new URL(`${supabaseUrl}/rest/v1/signals`);
       duplicateUrl.searchParams.set("select", "id");
       duplicateUrl.searchParams.set("pair", `eq.${pair}`);
